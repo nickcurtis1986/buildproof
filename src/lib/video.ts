@@ -2,7 +2,7 @@
  * All video handling lives here so the storage backend (Supabase Storage today)
  * can be swapped for Cloudflare Stream or Mux later without touching the UI.
  */
-import { SUPABASE_URL } from "@/lib/supabase/env";
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 
 export const VIDEO_BUCKET = "videos";
 export const THUMB_BUCKET = "thumbnails";
@@ -29,7 +29,7 @@ export async function validateVideoFile(file: File): Promise<string | null> {
   return null;
 }
 
-function readDuration(file: File) {
+export function readDuration(file: File) {
   return new Promise<number>((resolve, reject) => {
     const el = document.createElement("video");
     el.preload = "metadata";
@@ -76,5 +76,35 @@ export function captureThumbnail(file: File, atSeconds = 1): Promise<Blob> {
     };
     el.onerror = () => reject(new Error("unreadable"));
     el.src = url;
+  });
+}
+
+/** Browser-only: uploads one file with a progress callback (0–100). Throws a readable Error on failure. */
+export function uploadFile(opts: {
+  bucket: typeof VIDEO_BUCKET | typeof THUMB_BUCKET;
+  path: string;
+  file: Blob;
+  accessToken: string;
+  onProgress?: (pct: number) => void;
+}) {
+  return new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${SUPABASE_URL}/storage/v1/object/${opts.bucket}/${opts.path}`);
+    xhr.setRequestHeader("Authorization", `Bearer ${opts.accessToken}`);
+    xhr.setRequestHeader("apikey", SUPABASE_ANON_KEY);
+    xhr.setRequestHeader("Content-Type", opts.file.type);
+    xhr.setRequestHeader("Cache-Control", "max-age=3600");
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) opts.onProgress?.(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) return resolve();
+      console.error("upload failed", xhr.status, xhr.responseText);
+      if (xhr.status === 413 || /exceeded the maximum/i.test(xhr.responseText))
+        return reject(new Error("That video is too large for the server. Trim it or export at a lower quality."));
+      reject(new Error("The upload was refused. Sign in again, then retry."));
+    };
+    xhr.onerror = () => reject(new Error("The upload was interrupted. Check your connection and try again."));
+    xhr.send(opts.file);
   });
 }
