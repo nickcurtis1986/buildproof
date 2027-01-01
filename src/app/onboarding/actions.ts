@@ -14,5 +14,5 @@ export async function chooseRole(formData: FormData) {
   await supabase.from("profiles").update({ role, full_name: name, zip_code: /^\d{5}$/.test(zip) ? zip : null }).eq("id", user.id);
 
   const n = String(formData.get("next") ?? "");
-  redirect(role === "contractor" ? "/account" : n.startsWith("/") && !n.startsWith("//") ? n : "/feed");
+  redirect(role === "contractor" ? "/account/business" : n.startsWith("/") && !n.startsWith("//") ? n : "/feed");
 }

@@ -57,3 +57,19 @@ export type FeedVideo = Omit<Video, "contractor_id" | "status"> & {
   contractor_city: string | null;
   contractor_is_demo: boolean;
 };
+
+export const LEAD_STATUSES = ["new", "viewed", "responded", "closed", "spam"] as const;
+export type LeadStatus = (typeof LEAD_STATUSES)[number];
+
+export type Lead = {
+  id: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  service_needed: string | null;
+  zip_code: string | null;
+  message: string | null;
+  status: LeadStatus;
+  created_at: string;
+  videos: { title: string } | null;
+};

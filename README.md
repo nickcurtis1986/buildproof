@@ -60,6 +60,13 @@ npm run clear:demo
 ```
 Run `clear:demo` before launch.
 
+### Try the contractor side
+1. Sign in, then open http://localhost:3000/account/business and fill in the form (a homeowner account becomes a contractor account when you save).
+2. On the dashboard, press **Add a video** and publish an MP4 or MOV of up to 60 seconds.
+3. Open your public page, send yourself a quote request, and change its status on the dashboard.
+
+Supabase's free plan limits each file to 50 MB. To accept videos up to 100 MB, move to a paid plan and raise the *Global file size limit* in your Storage settings.
+
 ### Make yourself an admin
 Sign in once, then in Supabase SQL Editor run (with your email):
 ```sql
@@ -114,6 +121,7 @@ Scheduling: Vercel cron (`vercel.json`, daily on the free plan) calls `/api/cron
 | `src/app/page.tsx` | Landing page (stats only appear once real counts reach 10) |
 | `src/app/(app)/feed` | Vertical video feed |
 | `src/app/(app)/c/[slug]` | Contractor profile + quote form |
+| `src/app/(app)/account` | Contractor dashboard, business profile (`business/`), video upload (`upload/`) |
 | `src/app/(app)/search`, `saved`, `account` | Other tabs |
 | `src/app/api/leads` | Quote requests: honeypot + 5 per hour per connection |
 | `src/lib/video.ts` | All video logic (swap for Cloudflare Stream/Mux here) |
